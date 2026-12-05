@@ -13,6 +13,7 @@ import {
 } from "@/lib/review-queue-event";
 import { BrandLockup } from "./brand";
 import { useLanguage } from "./LanguageProvider";
+import { LanguageToggle } from "./LanguageToggle";
 import { UserAvatar } from "./user-avatar";
 import { getUserDisplayName } from "@/lib/user-identity";
 import { ActiveIndicator, MotionPresence } from "@/components/ui/motion";
@@ -151,6 +152,7 @@ export function Nav({
         )}
 
         <div className="flex items-center justify-self-end gap-2">
+          {isPublicPage && <LanguageToggle />}
           {!isPublicPage && user && (
             <div className="relative" ref={accountMenuRef}>
               <button
