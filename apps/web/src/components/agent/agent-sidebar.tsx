@@ -45,6 +45,7 @@ import {
   notifyAgentJobUpdated,
   notifyPracticeUpdated,
   notifyProblemDocsUpdated,
+  notifyLearnerProfileUpdated,
   notifyWeaknessesUpdated,
 } from "@/lib/agent-events";
 import { cn } from "@/lib/utils";
@@ -346,6 +347,9 @@ export function AgentSidebar({
         router.push(href);
       }
       if (event.step.kind === "weakness") notifyWeaknessesUpdated(problemIdRef.current);
+      if (event.step.toolName === "remember_about_user" || event.step.toolName === "forget_about_user") {
+        notifyLearnerProfileUpdated();
+      }
       // The Coach started a talk-through: show its tray. Its first one on a
       // problem also wrote the Solutions doc.
       if (event.step.kind === "practice" && event.step.practiceSessionId) {
@@ -611,6 +615,8 @@ export function AgentSidebar({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    // Typing is allowed while a reply streams; sending waits for it.
+    if (streaming || persistedRunActive || !draft.trim()) return;
     const message = draft;
     setDraft("");
     void sendMessage(message);
@@ -991,6 +997,7 @@ export function AgentSidebar({
                 onChange={showPractice}
                 onClose={() => setPractice(null)}
                 showRating={pageContext.page !== "review"}
+                busy={streaming || persistedRunActive}
               />
             </div>
           )}
@@ -1001,7 +1008,6 @@ export function AgentSidebar({
               onKeyDown={handleComposerKeyDown}
               rows={2}
               maxLength={12_000}
-              disabled={streaming || persistedRunActive}
               placeholder={pageContext.problemId ? t.agent.placeholder : t.agent.globalPlaceholder}
               className="max-h-36 min-h-10 w-full resize-none bg-transparent px-1 py-1.5 text-sm leading-relaxed text-fg outline-none placeholder:text-muted disabled:opacity-60"
             />
@@ -1173,10 +1179,16 @@ function AgentStep({
     job?.status === "failed" || job?.status === "cancelled" || job?.status === "superseded";
   const docEdit = step.proposal?.action === "doc_edit" ? step.proposal : null;
   if (step.kind === "read") {
+    const label =
+      step.toolName === "remember_about_user"
+        ? t.agent.remembered(step.summary)
+        : step.toolName === "forget_about_user"
+          ? t.agent.forgot(step.summary)
+          : toolLabel;
     return (
-      <div className="flex items-center gap-2 px-1 text-[11px] text-muted">
-        <Check className="h-3 w-3 text-success" aria-hidden />
-        <span>{toolLabel}</span>
+      <div className="flex items-start gap-2 px-1 text-[11px] text-muted">
+        <Check className="mt-0.5 h-3 w-3 shrink-0 text-success" aria-hidden />
+        <span className="min-w-0">{label}</span>
       </div>
     );
   }
